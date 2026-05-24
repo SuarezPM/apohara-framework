@@ -37,10 +37,10 @@ pub fn extract_checkboxes(md: &str) -> Vec<RalphTask> {
         };
         let parsed = if let Some(r) = rest.strip_prefix("[ ] ") {
             Some((TaskStatus::Pending, r))
-        } else if let Some(r) = rest.strip_prefix("[x] ").or_else(|| rest.strip_prefix("[X] ")) {
-            Some((TaskStatus::Done, r))
         } else {
-            None
+            rest.strip_prefix("[x] ")
+                .or_else(|| rest.strip_prefix("[X] "))
+                .map(|r| (TaskStatus::Done, r))
         };
         if let Some((status, text)) = parsed {
             tasks.push(RalphTask { text: text.trim().to_string(), status });
