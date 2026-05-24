@@ -5,7 +5,7 @@ pub mod skills;
 pub mod mcp;
 pub mod plan;
 
-pub use config::{load_config, Config};
+pub use config::{load_config, Config, ConfigError};
 pub use hooks::{session_start, pre_tool, post_tool, notification};
 pub use agents::{dispatcher, ralph};
 pub use skills::loader::SkillsLoader;
