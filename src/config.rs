@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Config {
     #[serde(default)]
     pub framework: FrameworkConfig,
@@ -11,6 +11,8 @@ pub struct Config {
     pub skills: SkillsConfig,
     #[serde(default)]
     pub agents: AgentsConfig,
+    #[serde(default)]
+    pub hooks: HooksConfig,
 }
 
 fn default_name() -> String {
@@ -68,6 +70,18 @@ pub struct AgentsConfig {
     pub default: Option<String>,
     #[serde(rename = "type")]
     pub r#type: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct HooksConfig {
+    #[serde(default)]
+    pub pre_tool: PreToolConfig,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct PreToolConfig {
+    #[serde(default)]
+    pub deny: Vec<String>,
 }
 
 #[derive(Debug)]
@@ -451,5 +465,28 @@ env = { K = "${APOHARA_T_ENABLED_MISSING}" }
     fn test_resolve_explicit_missing() {
         let res = resolve_config_path(Some("/definitely/missing/apohara.toml"));
         assert!(matches!(res, Err(ConfigError::NotFound { .. })));
+    }
+
+    #[test]
+    fn test_hooks_config_parses() {
+        let toml = r#"
+[hooks.pre_tool]
+deny = ["foo", "bar"]
+"#;
+        let cfg: Config = toml::from_str(toml).unwrap();
+        assert_eq!(cfg.hooks.pre_tool.deny, vec!["foo".to_string(), "bar".to_string()]);
+    }
+
+    #[test]
+    fn test_hooks_config_defaults_empty() {
+        let cfg: Config = toml::from_str("").unwrap();
+        assert!(cfg.hooks.pre_tool.deny.is_empty());
+    }
+
+    #[test]
+    fn test_config_default_works() {
+        let cfg = Config::default();
+        assert_eq!(cfg.framework.name, "apohara");
+        assert!(cfg.hooks.pre_tool.deny.is_empty());
     }
 }
