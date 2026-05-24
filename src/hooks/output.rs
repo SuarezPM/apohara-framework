@@ -50,6 +50,18 @@ impl SessionStartOutput {
     }
 }
 
+#[derive(Debug, Serialize)]
+pub struct StopOutput {
+    pub decision: String,
+    pub reason: String,
+}
+
+impl StopOutput {
+    pub fn block(reason: String) -> Self {
+        StopOutput { decision: "block".to_string(), reason }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -70,5 +82,12 @@ mod tests {
         let s = serde_json::to_string(&o).unwrap();
         assert!(s.contains("\"additionalContext\":\"APOHARA: repo=x branch=y\""), "got: {s}");
         assert!(s.contains("\"hookEventName\":\"SessionStart\""));
+    }
+
+    #[test]
+    fn test_stop_output() {
+        let s = serde_json::to_string(&StopOutput::block("sigue".to_string())).unwrap();
+        assert!(s.contains("\"decision\":\"block\""), "got: {s}");
+        assert!(s.contains("\"reason\":\"sigue\""));
     }
 }

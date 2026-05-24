@@ -27,6 +27,12 @@ pub struct NotificationInput {
     pub message: String,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct StopInput {
+    #[serde(default)]
+    pub cwd: String,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

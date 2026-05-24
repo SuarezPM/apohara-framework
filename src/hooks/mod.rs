@@ -5,6 +5,7 @@ pub mod post_tool;
 pub mod pre_tool;
 pub mod session_start;
 pub mod state;
+pub mod stop;
 
 use crate::config::Config;
 
@@ -50,6 +51,10 @@ pub fn run(event: &str, stdin: &str, cfg: &Config) -> Result<Option<String>, Hoo
         "notification" => {
             let input = serde_json::from_str(stdin)?;
             Ok(notification::handle(&input))
+        }
+        "stop" => {
+            let input = serde_json::from_str(stdin)?;
+            Ok(stop::handle(&input))
         }
         other => Err(HookError::UnknownEvent(other.to_string())),
     }

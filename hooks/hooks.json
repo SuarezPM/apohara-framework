@@ -12,6 +12,9 @@
     ],
     "Notification": [
       { "matcher": "", "hooks": [{ "type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/bin/apohara", "args": ["hook", "notification"], "timeout": 10 }] }
+    ],
+    "Stop": [
+      { "matcher": "", "hooks": [{ "type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/bin/apohara", "args": ["hook", "stop"], "timeout": 10 }] }
     ]
   }
 }
