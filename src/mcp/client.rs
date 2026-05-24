@@ -127,6 +127,37 @@ impl McpClient {
         self.notify("notifications/initialized", None).await?;
         Ok(init)
     }
+
+    pub async fn list_tools(&self) -> Result<Vec<crate::mcp::protocol::Tool>, McpError> {
+        use crate::mcp::protocol::ToolsListResult;
+        let mut all = Vec::new();
+        let mut cursor: Option<String> = None;
+        loop {
+            let params = match &cursor {
+                Some(c) => json!({ "cursor": c }),
+                None => json!({}),
+            };
+            let result = self.request("tools/list", params).await?;
+            let page: ToolsListResult =
+                serde_json::from_value(result).map_err(|e| McpError::Transport(e.to_string()))?;
+            all.extend(page.tools);
+            match page.next_cursor {
+                Some(c) => cursor = Some(c),
+                None => break,
+            }
+        }
+        Ok(all)
+    }
+
+    pub async fn call_tool(
+        &self,
+        name: &str,
+        arguments: Value,
+    ) -> Result<crate::mcp::protocol::CallToolResult, McpError> {
+        let params = json!({ "name": name, "arguments": arguments });
+        let result = self.request("tools/call", params).await?;
+        serde_json::from_value(result).map_err(|e| McpError::Transport(e.to_string()))
+    }
 }
 
 #[cfg(test)]
@@ -166,5 +197,84 @@ mod tests {
         drop(server_io); // cierra el otro extremo → el lector del cliente recibe EOF
         let client = McpClient::start(cr, cw);
         assert!(client.initialize("a", "1").await.is_err());
+    }
+
+    #[tokio::test]
+    async fn test_list_tools_paginated() {
+        let (client_io, server_io) = tokio::io::duplex(8192);
+        let (cr, cw) = tokio::io::split(client_io);
+        let (sr, mut sw) = tokio::io::split(server_io);
+        tokio::spawn(async move {
+            let mut lines = BufReader::new(sr).lines();
+            let l1 = lines.next_line().await.unwrap().unwrap();
+            let r1: Value = serde_json::from_str(&l1).unwrap();
+            assert_eq!(r1["method"], "tools/list");
+            let id1 = r1["id"].as_u64().unwrap();
+            let resp1 = json!({"jsonrpc":"2.0","id":id1,"result":{"tools":[{"name":"a"}],"nextCursor":"p2"}});
+            sw.write_all(format!("{resp1}\n").as_bytes()).await.unwrap();
+            let l2 = lines.next_line().await.unwrap().unwrap();
+            let r2: Value = serde_json::from_str(&l2).unwrap();
+            assert_eq!(r2["params"]["cursor"], "p2");
+            let id2 = r2["id"].as_u64().unwrap();
+            let resp2 = json!({"jsonrpc":"2.0","id":id2,"result":{"tools":[{"name":"b"}]}});
+            sw.write_all(format!("{resp2}\n").as_bytes()).await.unwrap();
+            sw.flush().await.unwrap();
+        });
+        let client = McpClient::start(cr, cw);
+        let tools = client.list_tools().await.unwrap();
+        assert_eq!(tools.len(), 2);
+        assert_eq!(tools[0].name, "a");
+        assert_eq!(tools[1].name, "b");
+    }
+
+    #[tokio::test]
+    async fn test_call_tool() {
+        let (client_io, server_io) = tokio::io::duplex(8192);
+        let (cr, cw) = tokio::io::split(client_io);
+        let (sr, mut sw) = tokio::io::split(server_io);
+        tokio::spawn(async move {
+            let mut lines = BufReader::new(sr).lines();
+            let l = lines.next_line().await.unwrap().unwrap();
+            let r: Value = serde_json::from_str(&l).unwrap();
+            assert_eq!(r["method"], "tools/call");
+            assert_eq!(r["params"]["name"], "echo");
+            let id = r["id"].as_u64().unwrap();
+            let resp = json!({"jsonrpc":"2.0","id":id,"result":{"content":[{"type":"text","text":"hi"}],"isError":false}});
+            sw.write_all(format!("{resp}\n").as_bytes()).await.unwrap();
+            sw.flush().await.unwrap();
+        });
+        let client = McpClient::start(cr, cw);
+        let res = client.call_tool("echo", json!({"x":1})).await.unwrap();
+        assert!(!res.is_error);
+        assert_eq!(res.content[0]["text"], "hi");
+    }
+
+    #[tokio::test]
+    async fn test_out_of_order_responses() {
+        let (client_io, server_io) = tokio::io::duplex(8192);
+        let (cr, cw) = tokio::io::split(client_io);
+        let (sr, mut sw) = tokio::io::split(server_io);
+        tokio::spawn(async move {
+            let mut lines = BufReader::new(sr).lines();
+            let a = lines.next_line().await.unwrap().unwrap();
+            let ra: Value = serde_json::from_str(&a).unwrap();
+            let b = lines.next_line().await.unwrap().unwrap();
+            let rb: Value = serde_json::from_str(&b).unwrap();
+            // responder al SEGUNDO primero; eco del nombre de tool en content
+            for r in [&rb, &ra] {
+                let id = r["id"].as_u64().unwrap();
+                let name = r["params"]["name"].as_str().unwrap().to_string();
+                let resp = json!({"jsonrpc":"2.0","id":id,"result":{"content":[{"type":"text","text":name}],"isError":false}});
+                sw.write_all(format!("{resp}\n").as_bytes()).await.unwrap();
+            }
+            sw.flush().await.unwrap();
+        });
+        let client = McpClient::start(cr, cw);
+        let (ra, rb) = tokio::join!(
+            client.call_tool("toolA", json!({})),
+            client.call_tool("toolB", json!({}))
+        );
+        assert_eq!(ra.unwrap().content[0]["text"], "toolA");
+        assert_eq!(rb.unwrap().content[0]["text"], "toolB");
     }
 }
