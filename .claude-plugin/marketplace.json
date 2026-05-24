@@ -1,0 +1,14 @@
+{
+  "name": "apohara-marketplace",
+  "description": "Marketplace del APOHARA Framework.",
+  "owner": {
+    "name": "Pablo"
+  },
+  "plugins": [
+    {
+      "name": "apohara",
+      "source": "./",
+      "description": "APOHARA Framework - orquestación agéntica en Rust: hooks, daemon MCP, RALPH mode, statusline."
+    }
+  ]
+}
