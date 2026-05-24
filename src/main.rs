@@ -23,6 +23,15 @@ enum Commands {
         /// session-start | pre-tool | post-tool | notification
         event: String,
     },
+    /// Invoca una tool de un server vía el daemon
+    Call {
+        server: String,
+        tool: String,
+        #[arg(long)]
+        args: Option<String>,
+    },
+    /// Lista los servers y tools que tiene el daemon
+    Status,
     Daemon,
     Run {
         #[arg(short, long)]
@@ -76,6 +85,12 @@ fn main() -> ExitCode {
         Commands::Hook { event } => {
             return run_hook(event, cli.config.as_deref());
         }
+        Commands::Call { server, tool, args } => {
+            return run_ipc_call(server, tool, args.as_deref());
+        }
+        Commands::Status => {
+            return run_ipc_status();
+        }
         _ => {}
     }
 
@@ -105,7 +120,9 @@ fn main() -> ExitCode {
             println!("[APOHARA] config OK. plan: no implementado aún (R4+)");
             ExitCode::SUCCESS
         }
-        Commands::Version | Commands::Hook { .. } => unreachable!(),
+        Commands::Version | Commands::Hook { .. } | Commands::Call { .. } | Commands::Status => {
+            unreachable!()
+        }
     }
 }
 
@@ -121,6 +138,55 @@ fn run_daemon(cfg: &Config) -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("[APOHARA] daemon: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run_ipc_call(server: &str, tool: &str, args: Option<&str>) -> ExitCode {
+    let arguments: serde_json::Value = match args {
+        Some(s) => match serde_json::from_str(s) {
+            Ok(v) => v,
+            Err(e) => {
+                eprintln!("[APOHARA] --args no es JSON válido: {e}");
+                return ExitCode::FAILURE;
+            }
+        },
+        None => serde_json::json!({}),
+    };
+    let req = apohara_lib::daemon::ipc::IpcRequest::Call {
+        server: server.to_string(),
+        tool: tool.to_string(),
+        arguments,
+    };
+    ipc_roundtrip(req)
+}
+
+fn run_ipc_status() -> ExitCode {
+    ipc_roundtrip(apohara_lib::daemon::ipc::IpcRequest::Status)
+}
+
+fn ipc_roundtrip(req: apohara_lib::daemon::ipc::IpcRequest) -> ExitCode {
+    let rt = match tokio::runtime::Runtime::new() {
+        Ok(rt) => rt,
+        Err(e) => {
+            eprintln!("[APOHARA] error creando runtime: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    match rt.block_on(apohara_lib::daemon::ipc::send_request(&req)) {
+        Ok(resp) => {
+            if let Ok(s) = serde_json::to_string_pretty(&resp) {
+                println!("{s}");
+            }
+            if resp.ok {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            }
+        }
+        Err(e) => {
+            eprintln!("[APOHARA] {e}");
             ExitCode::FAILURE
         }
     }
