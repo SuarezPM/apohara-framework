@@ -1,3 +1,7 @@
+---
+description: Activa debugging sistemático con tracking de hipótesis y resultados.
+---
+
 # /debug - Activar debugging sistemático
 
 Activa el proceso de debugging sistemático con tracking de hipótesis y resultados.

@@ -1,3 +1,8 @@
+---
+name: writing-plans
+description: Use when a design or spec is approved and a multi-step task needs an implementation plan, before touching code.
+---
+
 # WRITING-PLANS SKILL
 
 ## TRIGGER

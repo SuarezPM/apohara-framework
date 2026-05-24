@@ -1,3 +1,8 @@
+---
+name: code-review
+description: Use when implementation is complete, before merge or final commit, or when the user explicitly requests a code review.
+---
+
 # CODE-REVIEW SKILL
 
 ## TRIGGER

@@ -1,3 +1,8 @@
+---
+name: verification
+description: Use when about to claim work is complete, fixed, or passing — before any PR or merge — requires running verification commands and confirming output before asserting success.
+---
+
 # VERIFICATION SKILL
 
 ## TRIGGER

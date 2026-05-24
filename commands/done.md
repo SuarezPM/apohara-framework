@@ -1,3 +1,7 @@
+---
+description: Finaliza la sesión de trabajo, limpia recursos y crea PR si hay cambios.
+---
+
 # /done - Finalizar trabajo y limpiar
 
 Finaliza la sesión de trabajo, limpia recursos y crea PR si hay cambios.

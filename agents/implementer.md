@@ -1,3 +1,8 @@
+---
+name: implementer
+description: Use to implement a specific, well-defined task from a plan, following its associated skill and verification.
+---
+
 # IMPLEMENTER — Task Implementer
 
 ## Rol

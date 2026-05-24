@@ -1,3 +1,8 @@
+---
+name: researcher
+description: Use to research technical questions, evaluate alternatives, or find solutions on the web with verifiable sources.
+---
+
 # RESEARCHER — Web Research Agent
 
 ## Rol

@@ -1,3 +1,8 @@
+---
+name: reviewer
+description: Use to review code against the plan and requirements, flagging issues with clear severity before merge or commit.
+---
+
 # REVIEWER — Code Reviewer
 
 ## Rol

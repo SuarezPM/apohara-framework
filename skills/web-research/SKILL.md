@@ -1,3 +1,8 @@
+---
+name: web-research
+description: Use when solving a problem not documented in the codebase that needs external sources (APIs, libraries, best practices) and verifiable references; pairs with the brave-search/tavily MCP servers.
+---
+
 # WEB-RESEARCH SKILL
 
 ## TRIGGER

@@ -1,3 +1,8 @@
+---
+name: git-worktrees
+description: Use when you need to work on multiple features simultaneously or isolate experimental/feature work from the current workspace.
+---
+
 # GIT-WORKTREES SKILL
 
 ## TRIGGER

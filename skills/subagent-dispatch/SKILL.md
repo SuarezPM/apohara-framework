@@ -1,3 +1,8 @@
+---
+name: subagent-dispatch
+description: Use when there are 2+ independent tasks that can run in parallel without shared state or sequential dependencies, and that benefit from specialized agents.
+---
+
 # SUBAGENT-DISPATCH SKILL
 
 ## TRIGGER

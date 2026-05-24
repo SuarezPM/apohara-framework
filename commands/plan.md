@@ -1,3 +1,7 @@
+---
+description: Genera un plan estructurado de implementación basado en la conversación actual.
+---
+
 # /plan - Generar plan de implementación
 
 Genera un plan estructurado de implementación basado en la conversación actual.

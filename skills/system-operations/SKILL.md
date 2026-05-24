@@ -1,3 +1,8 @@
+---
+name: system-operations
+description: Use when an operation needs elevated privileges (sudo), system/package/service changes, or network/security configuration — documents the command, reason, and rollback before executing.
+---
+
 # SYSTEM-OPERATIONS SKILL
 
 ## TRIGGER

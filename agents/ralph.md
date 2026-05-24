@@ -1,3 +1,8 @@
+---
+name: ralph
+description: Use to execute an approved plan end-to-end without human intervention (AFK mode): pops tasks, implements, verifies, commits, and logs progress.
+---
+
 # RALPH — Autonomous Execution Agent
 
 ## Rol

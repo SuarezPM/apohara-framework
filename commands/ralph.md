@@ -1,3 +1,8 @@
+---
+description: Activa RALPH MODE (ejecución autónoma AFK) sobre un plan; sin args usa el plan más reciente.
+argument-hint: "[plan-file]"
+---
+
 # /ralph - Activa modo AFK
 
 Activa RALPH MODE para ejecución autónoma sin interrupciones.

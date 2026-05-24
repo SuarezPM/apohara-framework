@@ -1,3 +1,8 @@
+---
+name: ops
+description: Use for privileged system operations — sudo, package installs, service and system configuration — documenting each change.
+---
+
 # OPS — System Operations Agent
 
 ## Rol

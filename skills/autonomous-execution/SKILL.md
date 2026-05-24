@@ -1,3 +1,8 @@
+---
+name: autonomous-execution
+description: Use when an approved plan must be executed task-by-task without interruptions — after writing-plans approval or inside ralph-mode — applying execute → verify → atomic commit per task.
+---
+
 # AUTONOMOUS-EXECUTION SKILL
 
 ## TRIGGER

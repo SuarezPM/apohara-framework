@@ -1,3 +1,8 @@
+---
+name: debugger
+description: Use to investigate a bug, test failure, or unexpected behavior systematically and find its root cause before any fix.
+---
+
 # DEBUGGER — Root-Cause Analysis Agent
 
 ## Rol

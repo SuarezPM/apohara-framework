@@ -1,3 +1,8 @@
+---
+name: ralph-mode
+description: Use when the user wants autonomous AFK execution of a plan without supervision — triggers like "ralph", "afk", "dale", "go", "ejecuta", or when the user steps away ("me voy", "brb"), or to run a multi-task plan unattended.
+---
+
 # RALPH-MODE SKILL
 
 ## TRIGGER

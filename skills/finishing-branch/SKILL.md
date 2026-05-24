@@ -1,3 +1,8 @@
+---
+name: finishing-branch
+description: Use when implementation is complete and tests pass, and you need to decide how to integrate the work (merge back, open a PR, or clean up).
+---
+
 # FINISHING-BRANCH SKILL
 
 ## TRIGGER

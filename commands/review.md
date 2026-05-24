@@ -1,3 +1,7 @@
+---
+description: Activa revisión de código estructurada con checklist de seguridad y calidad.
+---
+
 # /review - Solicitar code review
 
 Activa revisión de código estructurada con checklist de seguridad y calidad.

@@ -1,3 +1,8 @@
+---
+name: brainstorming
+description: Use when the user presents a vague idea, feature request, or problem without a clear solution — before any creative work (creating features, building components, adding functionality, modifying behavior).
+---
+
 # BRAINSTORMING SKILL
 
 ## TRIGGER
