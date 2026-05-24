@@ -88,14 +88,42 @@ fn main() -> ExitCode {
     };
 
     match cli.command {
-        Commands::Check => print_summary(&path, &cfg),
-        Commands::Daemon => println!("[APOHARA] config OK. daemon: no implementado aún (R2+)"),
-        Commands::Run { .. } => println!("[APOHARA] config OK. run: no implementado aún (R2+)"),
-        Commands::Shell { .. } => println!("[APOHARA] config OK. shell: no implementado aún (R2+)"),
-        Commands::Plan { .. } => println!("[APOHARA] config OK. plan: no implementado aún (R2+)"),
+        Commands::Check => {
+            print_summary(&path, &cfg);
+            ExitCode::SUCCESS
+        }
+        Commands::Daemon => run_daemon(&cfg),
+        Commands::Run { .. } => {
+            println!("[APOHARA] config OK. run: no implementado aún (R4+)");
+            ExitCode::SUCCESS
+        }
+        Commands::Shell { .. } => {
+            println!("[APOHARA] config OK. shell: no implementado aún (R4+)");
+            ExitCode::SUCCESS
+        }
+        Commands::Plan { .. } => {
+            println!("[APOHARA] config OK. plan: no implementado aún (R4+)");
+            ExitCode::SUCCESS
+        }
         Commands::Version | Commands::Hook { .. } => unreachable!(),
     }
-    ExitCode::SUCCESS
+}
+
+fn run_daemon(cfg: &Config) -> ExitCode {
+    let rt = match tokio::runtime::Runtime::new() {
+        Ok(rt) => rt,
+        Err(e) => {
+            eprintln!("[APOHARA] error creando runtime: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    match rt.block_on(apohara_lib::daemon::run(cfg)) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("[APOHARA] daemon: {e}");
+            ExitCode::FAILURE
+        }
+    }
 }
 
 /// Lee stdin, ejecuta el hook y SIEMPRE sale 0 (fail-safe: un hook no debe romper la sesión).

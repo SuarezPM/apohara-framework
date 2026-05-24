@@ -4,6 +4,7 @@ pub mod agents;
 pub mod skills;
 pub mod mcp;
 pub mod plan;
+pub mod daemon;
 
 pub use config::{load_config, resolve_config_path, Config, ConfigError};
 pub use agents::{dispatcher, ralph};
