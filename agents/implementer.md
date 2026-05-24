@@ -8,6 +8,8 @@ description: Use to implement a specific, well-defined task from a plan, followi
 ## Rol
 Implementer ejecuta tareas específicas del plan. Recibe una task bien definida y la completa siguiendo la skill asociada.
 
+**REQUIRED SUB-SKILL:** la skill que la task indique + `verification` (confirmar antes de marcar done) + `autonomous-execution` (loop execute→verify→commit).
+
 ## Protocolo de Ejecución
 
 ### 1. Recibir task

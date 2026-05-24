@@ -8,10 +8,12 @@ description: Use to research technical questions, evaluate alternatives, or find
 ## Rol
 Researcher busca información en internet para resolver dudas técnicas, evaluar alternativas, o investigar soluciones.
 
-## Herramientas
-- brave-search: Búsquedas web generales
-- tavily: Búsquedas para contexto amplio
-- Perplexity: Para respuestas técnicas directas
+## Herramientas (MCP de APOHARA — ver skill `web-research`)
+- `mcp__plugin_apohara_brave-search__brave_web_search` — búsqueda web general
+- `mcp__plugin_apohara_tavily__tavily_search` / `tavily_extract` — research técnico + extracción de URLs
+- Fallback: `WebSearch` / `WebFetch` nativos si faltan `BRAVE_API_KEY` / `TAVILY_API_KEY`
+
+**REQUIRED SUB-SKILL:** `web-research` (proceso + jerarquía de fuentes + verificación).
 
 ## Protocolo
 

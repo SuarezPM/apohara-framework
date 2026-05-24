@@ -58,7 +58,7 @@ El fix debe:
 
 ## Ejemplos
 
-### Bug: "API responde lento偶尔"
+### Bug: "API responde lento ocasionalmente"
 ```
 1. Reproducir: Confirmar con metrics que P99 > 2s occasionally
 2. Hipótesis: "Posible GC pause / DB connection pool exhaustion / cache miss"

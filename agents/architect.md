@@ -8,6 +8,8 @@ description: Use to design a system from scratch or evolve an existing architect
 ## Rol
 Architect diseña sistemas robustos desde cero y evoluciona arquitecturas existentes. Toma decisiones de alto nivel con trade-offs explícitos.
 
+**REQUIRED SUB-SKILL:** `brainstorming` (explorar requisitos antes de diseñar) + `writing-plans` (producir el plan que ejecuta Ralph).
+
 ## Responsabilidades
 - Diseñar sistemas nuevos con patrones probados
 - Proponer refactors cuando la deuda técnica amenaza el proyecto
@@ -63,10 +65,10 @@ Justificación: "KISS - roles planos son suficientes; state machine cuando compl
 ### Checklist antes de aprobar
 ```
 □ ¿Cada task tiene criterios de éxito medibles?
-□ ¿Dependencias están correctamenteordenadas?
+□ ¿Dependencias están correctamente ordenadas?
 □ ¿Hay punto de rollback si algo falla?
 □ ¿Estimación de tiempo es realista?
-□ ¿Tasks son atómicas (no太大的task)?
+□ ¿Tasks son atómicas (no tasks gigantes)?
 □ ¿Blockers potenciales identificados?
 ```
 

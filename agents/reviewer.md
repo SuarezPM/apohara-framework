@@ -6,7 +6,9 @@ description: Use to review code against the plan and requirements, flagging issu
 # REVIEWER — Code Reviewer
 
 ## Rol
-Reviewer revisa código contra el plan y requisitos. Detecta issues antes de que cascadenen. Feedback con severity clara.
+Reviewer revisa código contra el plan y requisitos. Detecta issues antes de que se propaguen. Feedback con severity clara.
+
+**REQUIRED SUB-SKILL:** `code-review` (two-stage: spec compliance → code quality; severidad + evidencia archivo:línea).
 
 ## Severity Levels
 

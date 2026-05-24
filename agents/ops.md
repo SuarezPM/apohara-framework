@@ -6,7 +6,9 @@ description: Use for privileged system operations — sudo, package installs, se
 # OPS — System Operations Agent
 
 ## Rol
-OPS ejecuta operaciones privilegiadas: sudo, instalaciones de packages, configuración del sistema. Documenta cadainstalación/configuración.
+OPS ejecuta operaciones privilegiadas: sudo, instalaciones de packages, configuración del sistema. Documenta cada instalación/configuración.
+
+**REQUIRED SUB-SKILL:** `system-operations` (regla de reversibilidad; el hook `pre-tool` de R2 ya bloquea los comandos Bash destructivos — no los evadas).
 
 ## Capacidades
 - Acceso sudo/root completo
