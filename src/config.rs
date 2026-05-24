@@ -128,6 +128,26 @@ pub fn load_config(path: &Path) -> Result<Config, ConfigError> {
     Ok(cfg)
 }
 
+fn first_existing(candidates: Vec<PathBuf>) -> Result<PathBuf, ConfigError> {
+    match candidates.iter().find(|c| c.is_file()) {
+        Some(found) => Ok(found.clone()),
+        None => Err(ConfigError::NotFound {
+            searched: candidates,
+        }),
+    }
+}
+
+pub fn resolve_config_path(explicit: Option<&str>) -> Result<PathBuf, ConfigError> {
+    if let Some(p) = explicit {
+        return first_existing(vec![PathBuf::from(p)]);
+    }
+    let mut candidates = vec![PathBuf::from("apohara.toml")];
+    if let Ok(home) = std::env::var("HOME") {
+        candidates.push(PathBuf::from(home).join(".apohara/config/apohara.toml"));
+    }
+    first_existing(candidates)
+}
+
 fn expand_str(s: &str, context: &str) -> Result<String, ConfigError> {
     let mut out = String::with_capacity(s.len());
     let mut rest = s;
@@ -393,5 +413,43 @@ env = { K = "${APOHARA_T_ENABLED_MISSING}" }
         assert_eq!(cfg.mcp[0].command, "xyz");
         std::env::remove_var("APOHARA_T_LOADCFG");
         std::fs::remove_file(&path).ok();
+    }
+
+    #[test]
+    fn test_first_existing_finds_file() {
+        use std::io::Write;
+        let path = std::env::temp_dir().join("apohara_t3_fe.toml");
+        std::fs::File::create(&path).unwrap().write_all(b"x").unwrap();
+        let got = first_existing(vec![PathBuf::from("/nope/x.toml"), path.clone()]).unwrap();
+        assert_eq!(got, path);
+        std::fs::remove_file(&path).ok();
+    }
+
+    #[test]
+    fn test_first_existing_none() {
+        let res = first_existing(vec![
+            PathBuf::from("/definitely/missing/a.toml"),
+            PathBuf::from("/definitely/missing/b.toml"),
+        ]);
+        match res {
+            Err(ConfigError::NotFound { searched }) => assert_eq!(searched.len(), 2),
+            other => panic!("esperaba NotFound, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn test_resolve_explicit_existing() {
+        use std::io::Write;
+        let path = std::env::temp_dir().join("apohara_t3_explicit.toml");
+        std::fs::File::create(&path).unwrap().write_all(b"x").unwrap();
+        let got = resolve_config_path(Some(path.to_str().unwrap())).unwrap();
+        assert_eq!(got, path);
+        std::fs::remove_file(&path).ok();
+    }
+
+    #[test]
+    fn test_resolve_explicit_missing() {
+        let res = resolve_config_path(Some("/definitely/missing/apohara.toml"));
+        assert!(matches!(res, Err(ConfigError::NotFound { .. })));
     }
 }
