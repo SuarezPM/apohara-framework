@@ -27,6 +27,26 @@ if [ ! -f "$CONFIG_DIR/apohara.toml" ]; then
     cp "$(dirname "$0")/apohara.toml" "$CONFIG_DIR/"
 fi
 
+# Cablear la statusline en ~/.claude/settings.json (con backup)
+SETTINGS="$HOME/.claude/settings.json"
+BIN_ABS="$HOME/.apohara/bin/apohara"
+if command -v jq >/dev/null 2>&1; then
+    mkdir -p "$HOME/.claude"
+    [ -f "$SETTINGS" ] || echo '{}' > "$SETTINGS"
+    cp "$SETTINGS" "$SETTINGS.bak-$(date +%Y%m%d%H%M%S)"
+    if jq --arg cmd "$BIN_ABS statusline" \
+          '.statusLine = {type:"command", command:$cmd, padding:0}' \
+          "$SETTINGS" > "$SETTINGS.tmp"; then
+        mv "$SETTINGS.tmp" "$SETTINGS"
+        echo "statusLine cableado en $SETTINGS (backup .bak-*)"
+    else
+        rm -f "$SETTINGS.tmp"
+        echo "no pude actualizar $SETTINGS; añadi manualmente statusLine.command = \"$BIN_ABS statusline\""
+    fi
+else
+    echo "jq no encontrado; añadi manualmente statusLine.command = \"$BIN_ABS statusline\""
+fi
+
 echo "Adding to PATH..."
 if [ -f "$HOME/.bashrc" ]; then
     echo 'export PATH="$HOME/.apohara/bin:$PATH"' >> "$HOME/.bashrc"
