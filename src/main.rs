@@ -18,6 +18,11 @@ struct Cli {
 enum Commands {
     /// Carga y valida la config, imprime un resumen
     Check,
+    /// Procesa un evento de hook de Claude Code (lee el JSON por stdin)
+    Hook {
+        /// session-start | pre-tool | post-tool | notification
+        event: String,
+    },
     Daemon,
     Run {
         #[arg(short, long)]
@@ -62,10 +67,16 @@ fn print_summary(path: &Path, cfg: &Config) {
 fn main() -> ExitCode {
     let cli = Cli::parse();
 
-    // `version` no necesita config.
-    if let Commands::Version = cli.command {
-        println!("apohara {}", env!("CARGO_PKG_VERSION"));
-        return ExitCode::SUCCESS;
+    // `version` y `hook` no exigen una config válida.
+    match &cli.command {
+        Commands::Version => {
+            println!("apohara {}", env!("CARGO_PKG_VERSION"));
+            return ExitCode::SUCCESS;
+        }
+        Commands::Hook { event } => {
+            return run_hook(event, cli.config.as_deref());
+        }
+        _ => {}
     }
 
     let (path, cfg) = match resolve_and_load(cli.config.as_deref()) {
@@ -82,7 +93,20 @@ fn main() -> ExitCode {
         Commands::Run { .. } => println!("[APOHARA] config OK. run: no implementado aún (R2+)"),
         Commands::Shell { .. } => println!("[APOHARA] config OK. shell: no implementado aún (R2+)"),
         Commands::Plan { .. } => println!("[APOHARA] config OK. plan: no implementado aún (R2+)"),
-        Commands::Version => unreachable!(),
+        Commands::Version | Commands::Hook { .. } => unreachable!(),
+    }
+    ExitCode::SUCCESS
+}
+
+/// Lee stdin, ejecuta el hook y SIEMPRE sale 0 (fail-safe: un hook no debe romper la sesión).
+fn run_hook(event: &str, config: Option<&str>) -> ExitCode {
+    use std::io::Read;
+    let mut stdin = String::new();
+    let _ = std::io::stdin().read_to_string(&mut stdin);
+    let cfg = resolve_and_load(config).map(|(_, c)| c).unwrap_or_default();
+    match apohara_lib::hooks::run(event, &stdin, &cfg) {
+        Ok(Some(out)) => println!("{out}"),
+        Ok(None) | Err(_) => {}
     }
     ExitCode::SUCCESS
 }
