@@ -14,6 +14,10 @@ if command -v cargo &> /dev/null; then
     cd "$(dirname "$0")"
     cargo build --release
     cp target/release/apohara "$BIN_DIR/" 2>/dev/null || cp target/debug/apohara "$BIN_DIR/"
+    # Binario para los hooks del plugin (referenciado via ${CLAUDE_PLUGIN_ROOT}/bin/apohara)
+    mkdir -p bin
+    cp target/release/apohara bin/apohara 2>/dev/null || cp target/debug/apohara bin/apohara
+    chmod 755 bin/apohara
 else
     echo "Cargo not found. Please install Rust: https://rustup.rs"
     exit 1

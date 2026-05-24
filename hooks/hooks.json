@@ -1,0 +1,17 @@
+{
+  "description": "APOHARA orchestration hooks (binario Rust)",
+  "hooks": {
+    "SessionStart": [
+      { "matcher": "", "hooks": [{ "type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/bin/apohara", "args": ["hook", "session-start"], "timeout": 10 }] }
+    ],
+    "PreToolUse": [
+      { "matcher": "Bash", "hooks": [{ "type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/bin/apohara", "args": ["hook", "pre-tool"], "timeout": 10 }] }
+    ],
+    "PostToolUse": [
+      { "matcher": "", "hooks": [{ "type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/bin/apohara", "args": ["hook", "post-tool"], "timeout": 10 }] }
+    ],
+    "Notification": [
+      { "matcher": "", "hooks": [{ "type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/bin/apohara", "args": ["hook", "notification"], "timeout": 10 }] }
+    ]
+  }
+}
