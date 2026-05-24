@@ -3,105 +3,39 @@ name: code-review
 description: Use when implementation is complete, before merge or final commit, or when the user explicitly requests a code review.
 ---
 
-# CODE-REVIEW SKILL
+# CODE-REVIEW
 
-## TRIGGER
-Después de implementación completa, antes de merge o commit final. También cuando el usuario solicita revisión explícita.
+## Overview
 
-## COMPORTAMIENTO
+Revisar el código **contra el plan y los requisitos**, en dos etapas (primero cumplimiento del spec,
+después calidad), reportando hallazgos con **severidad** y evidencia (`archivo:línea`).
 
-### Review Sequence
+## Integración APOHARA
+- Comando: **`/review`** activa este skill.
+- Delegación: el agente **`reviewer`** hace la revisión en contexto aislado (ver `subagent-dispatch`).
+- Seguridad: para un pase de seguridad dedicado usá el skill/`security-review` del entorno.
 
-**Phase 1: Spec Compliance**
-Verificar que la implementación matchea la spec aprobada.
+## Dos etapas
+1. **Spec compliance:** ¿hace lo que el plan/requisito pedía? ¿algo de más (scope creep) o de menos?
+2. **Code quality:** correctitud, edge cases, manejo de errores, tests, naming, duplicación.
 
-- [ ] Cada feature en spec está implementada
-- [ ] Cada acceptance criteria se cumple
-- [ ] No hay funcionalidad extra no especificada
-- [ ] Comportamiento matchea diseño doc
+## Severidad
 
-**Phase 2: Code Quality**
+| Nivel | Qué es | Acción |
+|-------|--------|--------|
+| 🔴 Blocker | bug de correctitud, security hole, rompe tests | arreglar antes de merge |
+| 🟠 Major | edge case sin cubrir, error handling faltante | arreglar o justificar |
+| 🟡 Minor | naming, duplicación, claridad | a criterio |
+| ⚪ Nit | estilo/cosmético | opcional |
 
-- [ ] Código es legible y documentado
-- [ ] Nombres descriptivos
-- [ ] No hay code smells obvios
-- [ ] DRY donde aplica
+## Checklist
+- [ ] Hace lo del plan (sin scope creep)
+- [ ] Correctitud + edge cases
+- [ ] Tests cubren lo nuevo y pasan (ver `verification`)
+- [ ] Sin secrets hardcodeados
+- [ ] Diff mínimo y enfocado
 
-**Phase 3: Technical Correctness**
-
-- [ ] No hay errores de sintaxis
-- [ ] Imports correctos
-- [ ] Tipos consistentes
-- [ ] Edge cases manejados
-
-**Phase 4: Security & Performance**
-
-- [ ] No hardcoded secrets
-- [ ] Validación de input
-- [ ] No N+1 queries (si aplica)
-- [ ] Recursos limpiados
-
-### Severity Rating
-
-| Severity | Meaning | Action Required |
-|----------|---------|-----------------|
-| BLOCKER | No merge | Must fix before approval |
-| MAJOR | Should fix | Request changes |
-| MINOR | Nice to fix | Suggest only |
-| PRAISE | Exceptionally good | Highlight |
-
-### Feedback Format
-
-```markdown
-## [BLOCKER] Description
-
-**File**: `path/to/file.js:line`
-**Issue**: [what's wrong]
-**Impact**: [why it matters]
-**Fix**: [suggestion]
-
-## [MINOR] Description
-...
-```
-
-### Review Report
-
-```markdown
-# Code Review: [Feature Name]
-
-## Summary
-[Overall assessment]
-
-## Spec Compliance
-PASS / FAIL — [details]
-
-## Issues Found
-
-### Blockers
-- [list]
-
-### Major
-- [list]
-
-### Minor
-- [list]
-
-## Praises
-- [list of good things]
-
-## Recommendation
-APPROVED / CHANGES REQUESTED / REJECTED
-```
-
-## VERIFICATION
-
-- [ ] Todos los tests pasan
-- [ ] Lint/format checks pasan
-- [ ] Coverage no ha disminuido
-
-## OUTPUT
-
-Review completo con:
-- Issues categorizados por severity
-- Sugerencias de fix específicas
-- Recommendation clara
+## Reglas
+- Cada hallazgo con **evidencia** (`archivo:línea`) y severidad — no "se ve mal" a secas.
+- Distinguir blocker de nit; no ahogar lo importante en cosmética.
+- Si recibís review → **REQUIRED SUB-SKILL:** `receiving-code-review` (verificar, no acatar a ciegas).

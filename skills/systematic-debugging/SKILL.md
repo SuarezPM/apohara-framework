@@ -3,119 +3,34 @@ name: systematic-debugging
 description: Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes.
 ---
 
-# SYSTEMATIC-DEBUGGING SKILL
+# SYSTEMATIC-DEBUGGING
 
-## TRIGGER
-Cuando ocurre cualquier:
-- Bug reportado
-- Test fallando
-- Comportamiento inesperado
-- Error en runtime o compilación
+## Overview
 
-**REGLA DE ORO**: NO HAY FIXES SIN ROOT CAUSE INVESTIGATION PRIMERO.
+**Causa raíz antes del fix.** Nunca parchees el síntoma ni adivines: reproducí, localizá, confirmá la
+hipótesis, recién ahí arreglá, y verificá.
 
-## COMPORTAMIENTO
+## Integración APOHARA
+- Comando: **`/debug`** activa este skill.
+- Delegación: el agente **`debugger`** para debugging complejo en contexto aislado (ver `subagent-dispatch`).
 
-### Phase 1: Root Cause Investigation
+## El ciclo
 
-**Paso 1: Reproducir**
-- Obtener steps exactos para reproducir
-- Crear minimal reproduction case
-- Confirmar bug existe
+1. **Reproducir / entender:** ¿qué pasa exactamente? Conseguí el síntoma concreto (output, error, repro).
+2. **Localizar:** acotá dónde NO está el bug. Bisectá: ¿falla en A y no en B? Cada observación descarta espacio.
+3. **Hipótesis:** una causa concreta y **falsable**. ("X porque Y" — no "capaz es algo de Z".)
+4. **Probar la hipótesis:** un experimento que la confirme o la mate. Si la mata, volvé a (3).
+5. **Fix:** la causa raíz, no el síntoma.
+6. **Verificar:** corré la verificación real (ver `verification`); confirmá que el síntoma desapareció.
 
-**Paso 2: Gather Evidence**
-- Stack trace completo
-- Logs relevantes
-- Estado de variables/ambiente
-- Versiones involucradas
+## Anti-patrones — STOP
 
-**Paso 3: Identify Source**
-- ¿Dónde ocurre el error?
-- ¿Cuál es el código exacto que falla?
-- ¿Por qué falla ahí?
+| Trampa | Realidad |
+|--------|----------|
+| "Probemos este fix a ver" | Adivinar no es debuggear. Confirmá la causa primero. |
+| Arreglar el síntoma | Vuelve. Buscá por qué pasa. |
+| Hipótesis vaga ("algo del entorno") | Si no es falsable, no es hipótesis. Hacela concreta. |
+| Cambiar 3 cosas a la vez | No sabés cuál fue. Una variable por experimento. |
 
-### Phase 2: Pattern Analysis
-
-- ¿Es el primer occurrence o es recurrente?
-- ¿Hay similaridades con bugs anteriores?
-- ¿El bug es nuevo o existed before?
-
-### Phase 3: Hypothesis
-
-Formular hipótesis:
-1. [ ] Hipótesis 1: [explanation]
-2. [ ] Hipótesis 2: [explanation]
-3. [ ] Hipótesis 3: [explanation]
-
-### Phase 4: Implementation
-
-Solo después de root cause confirmado:
-
-```markdown
-# Fix: [Bug Description]
-
-## Root Cause
-[Exact cause identified]
-
-## Fix
-[What changed and why]
-
-## Verification
-[Command to verify fix works]
-```
-
-### Debug Log Format
-
-```markdown
-# Debug Session: [Bug/Issue]
-
-## Initial Report
-[What was reported]
-
-## Steps to Reproduce
-1. [step 1]
-2. [step 2]
-
-## Evidence Gathered
-\`\`\`
-[paste relevant logs, traces, state]
-\`\`\`
-
-## Root Cause Identified
-[ONE SENTENCE: exact cause]
-
-## Hypothesis Tested
-- [x] Hypothesis 1: [result]
-- [x] Hypothesis 2: [result]
-
-## Fix Applied
-[file:line change]
-
-## Verification
-[test results before/after]
-```
-
-## VERIFICATION CHECKLIST
-
-- [ ] Bug reproducible
-- [ ] Root cause identified (not symptom)
-- [ ] Fix targets cause, not symptom
-- [ ] Test passes after fix
-- [ ] No regressions introduced
-
-## COMMON PATTERNS
-
-| Symptom | Check First |
-|---------|-------------|
-| Null pointer | Initialization order |
-| Race condition | Async/await usage |
-| Memory leak | Cleanup/dispose calls |
-| Performance | N+1 queries, missing indexes |
-| Intermittent | State not reset between runs |
-
-## OUTPUT
-
-- Root cause documentado
-- Fix implementado
-- Verification pasada
-- Debug log archivado
+## Regla
+Si no podés explicar **por qué** el fix funciona, no entendiste el bug — seguís en hipótesis, no en fix.
