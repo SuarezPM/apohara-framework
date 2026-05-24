@@ -123,8 +123,66 @@ impl From<toml::de::Error> for ConfigError {
 
 pub fn load_config(path: &Path) -> Result<Config, ConfigError> {
     let content = std::fs::read_to_string(path)?;
-    let cfg: Config = toml::from_str(&content)?;
+    let mut cfg: Config = toml::from_str(&content)?;
+    expand_env(&mut cfg)?;
     Ok(cfg)
+}
+
+fn expand_str(s: &str, context: &str) -> Result<String, ConfigError> {
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(start) = rest.find("${") {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + 2..];
+        if let Some(close) = after.find('}') {
+            let name = &after[..close];
+            let valid = !name.is_empty()
+                && name
+                    .bytes()
+                    .next()
+                    .is_some_and(|b| b.is_ascii_alphabetic() || b == b'_')
+                && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
+            if valid {
+                match std::env::var(name) {
+                    Ok(val) => out.push_str(&val),
+                    Err(_) => {
+                        return Err(ConfigError::MissingEnvVar {
+                            var: name.to_string(),
+                            context: context.to_string(),
+                        })
+                    }
+                }
+                rest = &after[close + 1..];
+                continue;
+            }
+        }
+        // `${` malformado o nombre inválido → emitir literal y seguir escaneando
+        out.push_str("${");
+        rest = after;
+    }
+    out.push_str(rest);
+    Ok(out)
+}
+
+fn expand_env(cfg: &mut Config) -> Result<(), ConfigError> {
+    for server in cfg.mcp.iter_mut() {
+        if !server.is_enabled() {
+            continue;
+        }
+        let ctx = format!("mcp.{}", server.name);
+        server.command = expand_str(&server.command, &ctx)?;
+        if let Some(args) = server.args.as_mut() {
+            for a in args.iter_mut() {
+                *a = expand_str(a, &ctx)?;
+            }
+        }
+        if let Some(env) = server.env.as_mut() {
+            for v in env.values_mut() {
+                *v = expand_str(v, &ctx)?;
+            }
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -216,6 +274,124 @@ command = "y"
         let cfg = load_config(&path).unwrap();
         assert_eq!(cfg.framework.name, "x");
         assert_eq!(cfg.framework.version, "9");
+        std::fs::remove_file(&path).ok();
+    }
+
+    #[test]
+    fn test_expand_str_replaces_var() {
+        std::env::set_var("APOHARA_T_EXPAND_OK", "secret123");
+        let out = expand_str("key=${APOHARA_T_EXPAND_OK}", "ctx").unwrap();
+        assert_eq!(out, "key=secret123");
+        std::env::remove_var("APOHARA_T_EXPAND_OK");
+    }
+
+    #[test]
+    fn test_expand_str_missing_var_errors() {
+        std::env::remove_var("APOHARA_T_EXPAND_MISSING");
+        let res = expand_str("${APOHARA_T_EXPAND_MISSING}", "mcp.foo");
+        match res {
+            Err(ConfigError::MissingEnvVar { var, context }) => {
+                assert_eq!(var, "APOHARA_T_EXPAND_MISSING");
+                assert_eq!(context, "mcp.foo");
+            }
+            other => panic!("esperaba MissingEnvVar, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn test_expand_str_multiple_vars() {
+        std::env::set_var("APOHARA_T_A", "1");
+        std::env::set_var("APOHARA_T_B", "2");
+        let out = expand_str("a${APOHARA_T_A}b${APOHARA_T_B}c", "ctx").unwrap();
+        assert_eq!(out, "a1b2c");
+        std::env::remove_var("APOHARA_T_A");
+        std::env::remove_var("APOHARA_T_B");
+    }
+
+    #[test]
+    fn test_expand_str_no_braces_literal() {
+        let out = expand_str("$HOME and ${ unclosed", "ctx").unwrap();
+        assert_eq!(out, "$HOME and ${ unclosed");
+    }
+
+    #[test]
+    fn test_expand_str_invalid_name_literal() {
+        let out = expand_str("${FOO-BAR}", "ctx").unwrap();
+        assert_eq!(out, "${FOO-BAR}");
+    }
+
+    #[test]
+    fn test_expand_str_no_vars() {
+        assert_eq!(expand_str("plain", "ctx").unwrap(), "plain");
+    }
+
+    #[test]
+    fn test_expand_env_enabled_expanded() {
+        std::env::set_var("APOHARA_T_ENABLED", "tok");
+        let toml = r#"
+[[mcp]]
+name = "gh"
+command = "npx"
+enabled = true
+env = { TOKEN = "${APOHARA_T_ENABLED}" }
+"#;
+        let mut cfg: Config = toml::from_str(toml).unwrap();
+        expand_env(&mut cfg).unwrap();
+        assert_eq!(cfg.mcp[0].env.as_ref().unwrap()["TOKEN"], "tok");
+        std::env::remove_var("APOHARA_T_ENABLED");
+    }
+
+    #[test]
+    fn test_expand_env_disabled_skipped() {
+        std::env::remove_var("APOHARA_T_DISABLED_MISSING");
+        let toml = r#"
+[[mcp]]
+name = "off"
+command = "npx"
+enabled = false
+env = { KEY = "${APOHARA_T_DISABLED_MISSING}" }
+"#;
+        let mut cfg: Config = toml::from_str(toml).unwrap();
+        assert!(expand_env(&mut cfg).is_ok());
+        assert_eq!(
+            cfg.mcp[0].env.as_ref().unwrap()["KEY"],
+            "${APOHARA_T_DISABLED_MISSING}"
+        );
+    }
+
+    #[test]
+    fn test_expand_env_enabled_missing_errors() {
+        std::env::remove_var("APOHARA_T_ENABLED_MISSING");
+        let toml = r#"
+[[mcp]]
+name = "search"
+command = "npx"
+enabled = true
+env = { K = "${APOHARA_T_ENABLED_MISSING}" }
+"#;
+        let mut cfg: Config = toml::from_str(toml).unwrap();
+        match expand_env(&mut cfg) {
+            Err(ConfigError::MissingEnvVar { context, .. }) => {
+                assert_eq!(context, "mcp.search")
+            }
+            other => panic!("esperaba MissingEnvVar, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn test_load_config_expands_env() {
+        use std::io::Write;
+        std::env::set_var("APOHARA_T_LOADCFG", "xyz");
+        let path = std::env::temp_dir().join("apohara_t2_load.toml");
+        let mut f = std::fs::File::create(&path).unwrap();
+        write!(
+            f,
+            "[[mcp]]\nname=\"a\"\ncommand=\"${{APOHARA_T_LOADCFG}}\"\nenabled=true\n"
+        )
+        .unwrap();
+        let cfg = load_config(&path).unwrap();
+        assert_eq!(cfg.mcp[0].command, "xyz");
+        std::env::remove_var("APOHARA_T_LOADCFG");
         std::fs::remove_file(&path).ok();
     }
 }
