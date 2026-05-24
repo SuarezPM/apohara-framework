@@ -37,6 +37,8 @@ enum Commands {
         #[command(subcommand)]
         action: RalphAction,
     },
+    /// Renderiza la statusline de Claude Code (lee el JSON por stdin)
+    Statusline,
     Daemon,
     Run {
         #[arg(short, long)]
@@ -111,6 +113,9 @@ fn main() -> ExitCode {
         Commands::Ralph { action } => {
             return run_ralph(action, cli.config.as_deref());
         }
+        Commands::Statusline => {
+            return run_statusline();
+        }
         _ => {}
     }
 
@@ -144,7 +149,8 @@ fn main() -> ExitCode {
         | Commands::Hook { .. }
         | Commands::Call { .. }
         | Commands::Status
-        | Commands::Ralph { .. } => unreachable!(),
+        | Commands::Ralph { .. }
+        | Commands::Statusline => unreachable!(),
     }
 }
 
@@ -163,6 +169,21 @@ fn run_daemon(cfg: &Config) -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// Lee el JSON del statusLine por stdin y dibuja la barra. Siempre exit 0 (fail-safe).
+fn run_statusline() -> ExitCode {
+    use apohara_lib::ralph::{ralph_state_path, RalphState};
+    use apohara_lib::statusline::{render, StatusInput};
+    use std::io::Read;
+    let mut stdin = String::new();
+    let _ = std::io::stdin().read_to_string(&mut stdin);
+    let input: StatusInput = serde_json::from_str(&stdin).unwrap_or_default();
+    let base = if input.cwd.is_empty() { ".".to_string() } else { input.cwd.clone() };
+    let ralph =
+        RalphState::load_at(&ralph_state_path(std::path::Path::new(&base))).map(|s| s.progress());
+    println!("{}", render(&input, ralph));
+    ExitCode::SUCCESS
 }
 
 fn ralph_log(base: &std::path::Path, action: &str, detail: &str) {
