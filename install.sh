@@ -48,10 +48,11 @@ else
 fi
 
 echo "Adding to PATH..."
-if [ -f "$HOME/.bashrc" ]; then
+# Idempotente: solo añade la línea si no está ya presente.
+if [ -f "$HOME/.bashrc" ] && ! grep -q '.apohara/bin' "$HOME/.bashrc"; then
     echo 'export PATH="$HOME/.apohara/bin:$PATH"' >> "$HOME/.bashrc"
 fi
-if [ -f "$HOME/.zshrc" ]; then
+if [ -f "$HOME/.zshrc" ] && ! grep -q '.apohara/bin' "$HOME/.zshrc"; then
     echo 'export PATH="$HOME/.apohara/bin:$PATH"' >> "$HOME/.zshrc"
 fi
 
