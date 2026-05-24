@@ -16,7 +16,7 @@ Después de diseño aprobado, antes de tocar código. Solo invocar después de q
 # Plan: [Feature Name]
 
 ## Goal
-[One sentence: qué达成amos]
+[One sentence: qué logramos]
 
 ## Architecture
 [Alta-level: componentes, flujos, datos]

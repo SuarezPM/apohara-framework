@@ -43,7 +43,7 @@ Activa el workflow de debugging sistemático. Ideal para errores complejos o bug
 ## Skills invocados
 
 - `systematic-debugging` - Workflow de debugging estructurado
-- `verification` -验证 después de cada fix
+- `verification` - verificar después de cada fix
 - `subagent-dispatch` - Invoca researcher si necesita web search
 
 ## Proceso de debugging
