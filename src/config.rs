@@ -13,6 +13,8 @@ pub struct Config {
     pub agents: AgentsConfig,
     #[serde(default)]
     pub hooks: HooksConfig,
+    #[serde(default)]
+    pub ralph: RalphConfig,
 }
 
 fn default_name() -> String {
@@ -82,6 +84,22 @@ pub struct HooksConfig {
 pub struct PreToolConfig {
     #[serde(default)]
     pub deny: Vec<String>,
+}
+
+fn default_max_iterations() -> u32 {
+    50
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RalphConfig {
+    #[serde(default = "default_max_iterations")]
+    pub max_iterations: u32,
+}
+
+impl Default for RalphConfig {
+    fn default() -> Self {
+        RalphConfig { max_iterations: default_max_iterations() }
+    }
 }
 
 #[derive(Debug)]
@@ -488,5 +506,17 @@ deny = ["foo", "bar"]
         let cfg = Config::default();
         assert_eq!(cfg.framework.name, "apohara");
         assert!(cfg.hooks.pre_tool.deny.is_empty());
+    }
+
+    #[test]
+    fn test_ralph_config_parses() {
+        let cfg: Config = toml::from_str("[ralph]\nmax_iterations = 10\n").unwrap();
+        assert_eq!(cfg.ralph.max_iterations, 10);
+    }
+
+    #[test]
+    fn test_ralph_config_default() {
+        let cfg: Config = toml::from_str("").unwrap();
+        assert_eq!(cfg.ralph.max_iterations, 50);
     }
 }
