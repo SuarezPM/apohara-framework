@@ -104,9 +104,9 @@ fn run_hook(event: &str, config: Option<&str>) -> ExitCode {
     let mut stdin = String::new();
     let _ = std::io::stdin().read_to_string(&mut stdin);
     let cfg = resolve_and_load(config).map(|(_, c)| c).unwrap_or_default();
-    match apohara_lib::hooks::run(event, &stdin, &cfg) {
-        Ok(Some(out)) => println!("{out}"),
-        Ok(None) | Err(_) => {}
+    // Fail-safe: solo imprime si hay salida; Ok(None)/Err se ignoran.
+    if let Ok(Some(out)) = apohara_lib::hooks::run(event, &stdin, &cfg) {
+        println!("{out}");
     }
     ExitCode::SUCCESS
 }
