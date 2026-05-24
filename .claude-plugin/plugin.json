@@ -1,0 +1,38 @@
+{
+  "name": "apohara",
+  "description": "APOHARA Framework - orquestación agéntica en Rust: hooks, daemon MCP, RALPH mode, statusline. 12 skills, 7 agents, 5 MCPs.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Pablo"
+  },
+  "repository": "https://github.com/SuarezPM/apohara-framework",
+  "homepage": "https://github.com/SuarezPM/apohara-framework",
+  "license": "MIT",
+  "keywords": ["autonomous", "vibecoding", "ralph-mode", "skills", "agents", "mcp"],
+  "skills": [
+    "./skills/brainstorming/",
+    "./skills/writing-plans/",
+    "./skills/ralph-mode/",
+    "./skills/autonomous-execution/",
+    "./skills/web-research/",
+    "./skills/system-operations/",
+    "./skills/subagent-dispatch/",
+    "./skills/code-review/",
+    "./skills/git-worktrees/",
+    "./skills/systematic-debugging/",
+    "./skills/finishing-branch/",
+    "./skills/verification/"
+  ],
+  "agents": [
+    "./agents/ralph.md",
+    "./agents/architect.md",
+    "./agents/implementer.md",
+    "./agents/reviewer.md",
+    "./agents/debugger.md",
+    "./agents/researcher.md",
+    "./agents/ops.md"
+  ],
+  "commands": [
+    "./commands/"
+  ]
+}

@@ -34,3 +34,6 @@ cargo build
 cargo test
 cargo run -- version
 ```
+
+## AGENTE DEFAULT
+Por defecto, trabaja como ralph (autonomous execution agent) a menos que el usuario indique otro agente.
