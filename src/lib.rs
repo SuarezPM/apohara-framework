@@ -6,6 +6,7 @@ pub mod mcp;
 pub mod plan;
 pub mod daemon;
 pub mod ralph;
+pub mod statusline;
 
 pub use config::{load_config, resolve_config_path, Config, ConfigError};
 pub use agents::dispatcher;
