@@ -1,0 +1,59 @@
+[framework]
+name = "apohara"
+version = "1.0.0"
+log_level = "info"
+
+[[mcp]]
+name = "browser"
+command = "npx"
+args = ["-y", "@modelcontextprotocol/server-browser"]
+enabled = true
+
+[[mcp]]
+name = "filesystem"
+command = "npx"
+args = ["-y", "@modelcontextprotocol/server-filesystem"]
+enabled = true
+
+[[mcp]]
+name = "memory"
+command = "npx"
+args = ["-y", "@modelcontextprotocol/server-memory"]
+enabled = true
+
+[[mcp]]
+name = "shell"
+command = "npx"
+args = ["-y", "@modelcontextprotocol/server-shell"]
+enabled = true
+
+[[mcp]]
+name = "jira"
+command = "uvx"
+args = ["mcp-server-jira"]
+enabled = false
+
+[[mcp]]
+name = "bright_data"
+command = "uvx"
+args = ["mcp-server-bright-data"]
+enabled = false
+
+[[mcp]]
+name = "custom1"
+command = "echo"
+args = ["custom server 1"]
+enabled = false
+
+[[mcp]]
+name = "custom2"
+command = "echo"
+args = ["custom server 2"]
+enabled = false
+
+[skills]
+directories = ["skills"]
+
+[agents]
+default = "ralph"
+type = "autonomous"

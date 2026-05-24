@@ -1,0 +1,35 @@
+#!/bin/bash
+set -e
+
+APOHARA_DIR="${APOHARA_DIR:-$HOME/.apohara}"
+BIN_DIR="$APOHARA_DIR/bin"
+CONFIG_DIR="$APOHARA_DIR/config"
+
+echo "Installing APOHARA Framework..."
+
+mkdir -p "$BIN_DIR" "$CONFIG_DIR"
+
+if command -v cargo &> /dev/null; then
+    echo "Building from source..."
+    cd "$(dirname "$0")"
+    cargo build --release
+    cp target/release/apohara "$BIN_DIR/" 2>/dev/null || cp target/debug/apohara "$BIN_DIR/"
+else
+    echo "Cargo not found. Please install Rust: https://rustup.rs"
+    exit 1
+fi
+
+if [ ! -f "$CONFIG_DIR/apohara.toml" ]; then
+    cp "$(dirname "$0")/apohara.toml" "$CONFIG_DIR/"
+fi
+
+echo "Adding to PATH..."
+if [ -f "$HOME/.bashrc" ]; then
+    echo 'export PATH="$HOME/.apohara/bin:$PATH"' >> "$HOME/.bashrc"
+fi
+if [ -f "$HOME/.zshrc" ]; then
+    echo 'export PATH="$HOME/.apohara/bin:$PATH"' >> "$HOME/.zshrc"
+fi
+
+echo "APOHARA installed successfully!"
+echo "Run 'apohara version' to verify."

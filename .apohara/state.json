@@ -1,0 +1,13 @@
+{
+  "repo": "unknown",
+  "branch": "unknown",
+  "contextUsed": 0,
+  "contextLimit": 200000,
+  "tokensUsed": 0,
+  "cost": 0,
+  "ralphProgress": "0/10",
+  "activeAgents": 0,
+  "todosComplete": 0,
+  "todosTotal": 0,
+  "toolCalls": 0
+}
