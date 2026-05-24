@@ -32,6 +32,11 @@ enum Commands {
     },
     /// Lista los servers y tools que tiene el daemon
     Status,
+    /// Gestiona un run RALPH (modo AFK) sobre un plan con checkboxes
+    Ralph {
+        #[command(subcommand)]
+        action: RalphAction,
+    },
     Daemon,
     Run {
         #[arg(short, long)]
@@ -48,6 +53,18 @@ enum Commands {
         file: Option<String>,
     },
     Version,
+}
+
+#[derive(Subcommand)]
+enum RalphAction {
+    /// Inicia un run desde un plan (.md con checkboxes - [ ])
+    Start { plan: String },
+    /// Muestra el progreso del run actual
+    Status,
+    /// Marca una tarea como hecha (n, o la primera pendiente)
+    Done { n: Option<usize> },
+    /// Marca una tarea como bloqueada
+    Block { n: usize, reason: String },
 }
 
 fn resolve_and_load(config: Option<&str>) -> Result<(PathBuf, Config), ConfigError> {
@@ -91,6 +108,9 @@ fn main() -> ExitCode {
         Commands::Status => {
             return run_ipc_status();
         }
+        Commands::Ralph { action } => {
+            return run_ralph(action, cli.config.as_deref());
+        }
         _ => {}
     }
 
@@ -120,9 +140,11 @@ fn main() -> ExitCode {
             println!("[APOHARA] config OK. plan: no implementado aún (R4+)");
             ExitCode::SUCCESS
         }
-        Commands::Version | Commands::Hook { .. } | Commands::Call { .. } | Commands::Status => {
-            unreachable!()
-        }
+        Commands::Version
+        | Commands::Hook { .. }
+        | Commands::Call { .. }
+        | Commands::Status
+        | Commands::Ralph { .. } => unreachable!(),
     }
 }
 
@@ -139,6 +161,131 @@ fn run_daemon(cfg: &Config) -> ExitCode {
         Err(e) => {
             eprintln!("[APOHARA] daemon: {e}");
             ExitCode::FAILURE
+        }
+    }
+}
+
+fn ralph_log(base: &std::path::Path, action: &str, detail: &str) {
+    use std::io::Write;
+    let ts = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let log = base.join(".plans").join("RALPH-LOG.md");
+    if let Some(parent) = log.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let header_needed = !log.exists();
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&log) {
+        if header_needed {
+            let _ = writeln!(
+                f,
+                "# RALPH Log\n\n| Timestamp | Action | Result |\n|-----------|--------|--------|"
+            );
+        }
+        let _ = writeln!(f, "| {ts} | {action} | {detail} |");
+    }
+}
+
+fn run_ralph(action: &RalphAction, config: Option<&str>) -> ExitCode {
+    use apohara_lib::ralph::{extract_checkboxes, ralph_state_path, RalphState, TaskStatus};
+    let base = std::path::Path::new(".");
+    let path = ralph_state_path(base);
+
+    match action {
+        RalphAction::Start { plan } => {
+            let md = match std::fs::read_to_string(plan) {
+                Ok(m) => m,
+                Err(e) => {
+                    eprintln!("[APOHARA] no pude leer {plan}: {e}");
+                    return ExitCode::FAILURE;
+                }
+            };
+            let tasks = extract_checkboxes(&md);
+            if tasks.is_empty() {
+                eprintln!("[APOHARA] el plan no tiene checkboxes `- [ ]`");
+                return ExitCode::FAILURE;
+            }
+            let max_iterations = resolve_and_load(config)
+                .map(|(_, c)| c.ralph.max_iterations)
+                .unwrap_or(50);
+            let state = RalphState {
+                plan_path: plan.clone(),
+                tasks,
+                block_count: 0,
+                max_iterations,
+            };
+            if let Err(e) = state.save_at(&path) {
+                eprintln!("[APOHARA] no pude guardar estado: {e}");
+                return ExitCode::FAILURE;
+            }
+            let (done, total) = state.progress();
+            println!("[APOHARA] RALPH: {total} tareas ({done} ya hechas). Estado: {}", path.display());
+            ExitCode::SUCCESS
+        }
+        RalphAction::Status => match RalphState::load_at(&path) {
+            None => {
+                println!("[APOHARA] no hay run RALPH activo");
+                ExitCode::SUCCESS
+            }
+            Some(s) => {
+                let (done, total) = s.progress();
+                println!("[APOHARA] RALPH {done}/{total} hechas, {} pendientes", s.pending_count());
+                if let Some((i, task)) = s.next_pending() {
+                    println!(" siguiente: #{i} {}", task.text);
+                }
+                for (i, task) in s.tasks.iter().enumerate() {
+                    if let TaskStatus::Blocked(r) = &task.status {
+                        println!(" bloqueada #{i}: {} ({r})", task.text);
+                    }
+                }
+                ExitCode::SUCCESS
+            }
+        },
+        RalphAction::Done { n } => {
+            let mut s = match RalphState::load_at(&path) {
+                Some(s) => s,
+                None => {
+                    eprintln!("[APOHARA] no hay run RALPH activo");
+                    return ExitCode::FAILURE;
+                }
+            };
+            match s.mark_done(*n) {
+                Ok(idx) => {
+                    let text = s.tasks[idx].text.clone();
+                    let _ = s.save_at(&path);
+                    ralph_log(base, &format!("done #{idx}"), &text);
+                    let (done, total) = s.progress();
+                    println!("[APOHARA] tarea #{idx} hecha ({done}/{total})");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("[APOHARA] {e}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
+        RalphAction::Block { n, reason } => {
+            let mut s = match RalphState::load_at(&path) {
+                Some(s) => s,
+                None => {
+                    eprintln!("[APOHARA] no hay run RALPH activo");
+                    return ExitCode::FAILURE;
+                }
+            };
+            match s.mark_blocked(*n, reason.clone()) {
+                Ok(()) => {
+                    let text = s.tasks[*n].text.clone();
+                    let _ = s.save_at(&path);
+                    ralph_log(base, &format!("block #{n}"), &format!("{text} — {reason}"));
+                    println!("[APOHARA] tarea #{n} bloqueada");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("[APOHARA] {e}");
+                    ExitCode::FAILURE
+                }
+            }
         }
     }
 }
