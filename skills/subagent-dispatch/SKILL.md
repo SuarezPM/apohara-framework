@@ -40,13 +40,15 @@ Constraints:
 
 ### Agent Selection
 
-| Task Type | Agent |
-|-----------|-------|
-| Investigación, búsqueda | explorer |
-| Implementación específica | fixer |
-| UI/UX, diseño visual | designer |
-| Decisiones архитектурные | oracle |
-| Debugging complejo | oracle |
+| Tipo de tarea | Agente APOHARA |
+|---------------|----------------|
+| Investigación web / evaluar alternativas | researcher |
+| Implementar una tarea bien definida | implementer |
+| Revisar código contra el plan | reviewer |
+| Debugging / root-cause | debugger |
+| Diseño / decisiones arquitectónicas | architect |
+| Ejecución autónoma AFK de un plan | ralph |
+| Operaciones de sistema / sudo | ops |
 
 ### Parallel Execution
 

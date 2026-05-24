@@ -3,83 +3,47 @@ name: autonomous-execution
 description: Use when an approved plan must be executed task-by-task without interruptions — after writing-plans approval or inside ralph-mode — applying execute → verify → atomic commit per task.
 ---
 
-# AUTONOMOUS-EXECUTION SKILL
+# AUTONOMOUS-EXECUTION
 
-## TRIGGER
-Plan aprobado por usuario, listo para ejecución sin interrupciones. Iniciado por:
-- writing-plans después de approval
-- ralph-mode execution loop
-- Usuario invocando con plan adjunto
+## Overview
 
-## COMPORTAMIENTO
+La mecánica de ejecutar un plan aprobado tarea-por-tarea: **execute → verify → commit → log**, una tarea
+a la vez. Para el modo AFK (cuándo persistir vs frenar sin supervisión) → **REQUIRED SUB-SKILL:**
+`ralph-mode`. Para confirmar cada tarea → **REQUIRED SUB-SKILL:** `verification`.
 
-### Phase 1: Parse Plan
+## Soporte del binario
 
-1. Leer plan completo
-2. Identificar tasks y orden
-3. Verificar cada task tiene comando de verificación
-4. Estimar tiempo total
+`apohara ralph` ES el ejecutor autónomo:
+- `apohara ralph start <plan>` — extrae los checkboxes del plan a `.apohara/ralph-state.json`.
+- `apohara ralph done [n]` — marca una tarea hecha (loguea a `.plans/RALPH-LOG.md`).
+- `apohara ralph block n "<razón>"` — marca bloqueada (no detiene el run).
+- `apohara ralph status` — progreso done/total.
 
-### Phase 2: Execute Tasks
+## El loop
 
-Para cada task en orden:
-1. **Execute** — Aplicar cambios necesarios
-2. **Verify** — Ejecutar comando de verificación
-3. **Commit** — Si verify pasa, commit atómico
-4. **Log** — Registrar en execution log
-
-### Atomic Commits
-
-Cada commit debe ser:
-- Self-contained: resuelve un task específico
-- Verifiable: pasa su test/verification
-- Described: mensaje claro del qué y por qué
-
-### Execution Log Format
-
-```markdown
-# Execution Log: [Plan Name]
-Started: [timestamp]
-
-## Task 1: [name]
-- Command: [what executed]
-- Verify: [verification command]
-- Result: PASS/FAIL
-- Commit: [hash or "none"]
-
-## Task 2: [name]
-...
-
-Completed: [timestamp]
-Total: [N] tasks, [M] passed, [K] failed
+```
+apohara ralph start <plan>
+por cada tarea pendiente:
+  1. Implementá los cambios de esa tarea (solo esa)
+  2. Verificá con su comando (ver skill verification)
+  3. Verde → commit atómico → apohara ralph done
+  4. Irreversible/blocker → apohara ralph block n "<razón>" → siguiente tarea
 ```
 
-### Error Handling
+## Commits atómicos
 
-| Situation | Action |
+Uno por tarea: self-contained, pasa su verificación, mensaje claro del qué y por qué.
+`feat(...)`, `fix(...)`, `chore(...)`, `test(...)`.
+
+## Manejo de errores
+
+| Situación | Acción |
 |-----------|--------|
-| Task fails verify | Rollback changes, log error, continue |
-| Unexpected error | Stop and report immediately |
-| Test suite failure | Run individual tests to isolate |
+| Verify falla (recuperable) | Arreglá y re-verificá (no avances con rojo) |
+| Decisión irreversible/ambigua | Regla de reversibilidad de `ralph-mode` → `ralph block`, seguí |
+| Error inesperado | **REQUIRED SUB-SKILL:** `systematic-debugging` (root cause antes de fixear) |
 
-### Progress Reporting
-
-Reportar cada 25% de tasks completadas:
-```
-[AUTONOMOUS] 2/8 tasks complete — committing [files]
-[AUTONOMOUS] 4/8 tasks complete — [description]
-...
-```
-
-## INTEGRATION
-
-Llama a:
-- verification skill después de cada task
-- git-worktrees si isolation necesario
-- systematic-debugging si errores inesperados
-
-## OUTPUT
-
-- Commits hechos con mensajes descriptivos
-- Execution log completo
-- Reporte final al usuario
+## Reglas
+- **No marques `done` sin verde** — es fake progress (ver `verification`).
+- **No frenes el run entero** por una tarea — bloqueala y avanzá el resto.
+- Un commit por tarea, no un mega-commit al final.
