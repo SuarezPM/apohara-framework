@@ -126,7 +126,7 @@ impl McpClient {
 }
 ```
 
-- **Task lector**: `BufReader::new(reader).lines()`; por línea → `Incoming`; respuesta → `pending.remove(id)` y envía por el oneshot; notification → ignorar (loggear las relevantes); request del server → responder `-32601` (excepto `ping` → `{}`). Al cerrarse el stream (EOF): fallar todos los pending con error de conexión.
+- **Task lector**: `BufReader::new(reader).lines()`; por línea → `Incoming`; respuesta → `pending.remove(id)` y envía por el oneshot; notification → loggear/ignorar; request del server (ping/sampling) → **loggear e ignorar** (simplificación R3: los servers `@modelcontextprotocol/server-*` no las usan, y así el lector NO necesita el writer → ownership limpio y stdin cerrable en shutdown). Al cerrarse el stream (EOF): fallar todos los pending con error de conexión. El lector solo comparte `pending` (Arc), no el writer.
 - **`request`**: serializa con `serde_json::to_string` (compacto) + `\n`, `flush`. Timeout (p.ej. 30s) → error y limpiar pending.
 - `McpError`: enum (`Transport`, `Protocol{code,message}`, `Timeout`, `VersionUnsupported`).
 
