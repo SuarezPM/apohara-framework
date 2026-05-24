@@ -3,106 +3,42 @@ name: finishing-branch
 description: Use when implementation is complete and tests pass, and you need to decide how to integrate the work (merge back, open a PR, or clean up).
 ---
 
-# FINISHING-BRANCH SKILL
+# FINISHING-BRANCH — Etapa final del pipeline APOHARA
 
-## TRIGGER
-Cuando:
-- Implementación completa
-- Tests pasando
-- Branch lista para integrar
-- Usuario indica que feature está done
+## Overview
+Etapa terminal de la pipeline: brainstorm → plan → RALPH → **finish**. Cuando la implementación está
+completa (o RALPH marcó COMPLETE), decidir cómo integrar el trabajo.
 
-## COMPORTAMIENTO
+## 1. Verificar PRIMERO (evidencia, no confianza)
+**REQUIRED SUB-SKILL:** `verification`. En este repo, mínimo:
+- `cargo test` → verde
+- `cargo clippy` → sin warnings nuevos
+- smoke del binario (`./target/release/apohara version`)
+- Si venís de RALPH: `apohara ralph status` debe mostrar **0 pendientes** (las `block`eadas se resuelven o quedan documentadas como decisión del usuario).
 
-### Pre-Integration Checklist
+No declarar "listo para mergear" sin estos comandos corridos y leídos.
 
-- [ ] Tests pasan localmente
-- [ ] Lint/format checks pasan
-- [ ] No merge conflicts
-- [ ] Branch sincronizada con base
-- [ ] Documentación actualizada
-
-### Integration Options
-
-**Option A: Merge Locally**
-```bash
-git checkout main
-git merge feature-branch
-git push
-git branch -d feature-branch
-```
-
-**Option B: Pull Request**
-```bash
-git push -u origin feature-branch
-# Crear PR via GitHub/CLI
-```
-
-**Option C: Keep Branch Alive**
-- Mantener branch para futuro desarrollo
-- No hacer cleanup de worktrees
-
-**Option D: Discard**
-```bash
-git checkout main
-git branch -D feature-branch
-git worktree remove ../feature-branch
-```
-
-### Decision Matrix
-
-| Situation | Recommended |
+## 2. Opciones de integración
+| Situación | Recomendado |
 |-----------|-------------|
-| Small fix, immediate need | Merge locally |
-| Feature needs review | PR |
-| Ongoing development | Keep branch |
-| Abandoned experiment | Discard |
+| Fix chico, necesidad inmediata | merge local |
+| Necesita review | PR (`gh pr create`) |
+| Desarrollo en curso | mantener branch |
+| Experimento abandonado | discard |
 
-### Worktree Cleanup
-
-Si hay worktree asociado:
 ```bash
-# Verificar no hay trabajo pendiente
-git worktree list
-
-# Remover si completo
-git worktree remove ../feature-branch
-
-# Verificar inventory actualizado
-git worktree list
+# Merge local
+git checkout main && git pull && git merge <branch> && git push
+# PR
+git push -u origin <branch> && gh pr create
+# Discard (IRREVERSIBLE → confirmar explícito)
+git branch -D <branch>
 ```
 
-### Final Report
+## 3. Cleanup de worktree
+Si hubo worktree (ver `git-worktrees`): `git worktree remove <path>` **desde la raíz del repo** (no desde
+adentro), y solo los que creaste para esto.
 
-```markdown
-# Branch Completion: [branch-name]
-
-## Summary
-[What was done]
-
-## Integration
-[merge/pr/discard]
-
-## Commits
-- [hash] [message]
-- ...
-
-## Worktrees Cleaned
-- [list of removed worktrees]
-
-## Next Steps
-[Any follow-up needed]
-```
-
-## VERIFICATION
-
-- [ ] Main branch actualizado
-- [ ] All tests pasar en main
-- [ ] No artifactsleft
-- [ ] Inventory de worktrees actualizado
-
-## OUTPUT
-
-- Branch integrada o limpia
-- Worktrees removidos
-- Report final entregado
+## Regla
+- Verificar (§1) antes de cualquier claim de "done".
+- **Discard es destructivo / irreversible** → confirmación humana explícita (regla de reversibilidad de `ralph-mode`); RALPH nunca descarta un branch solo.

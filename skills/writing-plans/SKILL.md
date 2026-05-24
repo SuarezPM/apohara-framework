@@ -3,71 +3,44 @@ name: writing-plans
 description: Use when a design or spec is approved and a multi-step task needs an implementation plan, before touching code.
 ---
 
-# WRITING-PLANS SKILL
+# WRITING-PLANS — Etapa 2 del pipeline APOHARA
 
-## TRIGGER
-Después de diseño aprobado, antes de tocar código. Solo invocar después de que brainstorming haya entregado design doc aprobado por usuario.
+## Overview
+Convierte una spec aprobada en un **plan de checkboxes** que el binario de APOHARA ejecuta. El plan es el
+**contrato que RALPH corre AFK** — su formato lo dicta el motor, no es prosa para humanos.
 
-## COMPORTAMIENTO
+## El formato lo dicta el motor
+`apohara ralph start <plan.md>` extrae las líneas **`- [ ]`** como tareas a `.apohara/ralph-state.json`.
+Por eso:
+- Cada tarea = una línea checkbox **`- [ ]`**, atómica, 2-5 min.
+- Cada tarea trae su **comando de verificación** (RALPH/`autonomous-execution` verifica antes de `apohara ralph done`).
+- **Sin placeholders**: cada tarea es ejecutable y verificable sola (la lee un agente sin tu contexto).
 
-### Plan Structure
-
+## Estructura
 ```markdown
-# Plan: [Feature Name]
+# Plan: <Feature>  (spec: docs/superpowers/specs/<...>.md)
 
-## Goal
-[One sentence: qué logramos]
-
-## Architecture
-[Alta-level: componentes, flujos, datos]
-
-## Tech Stack
-[Stack exacto a usar]
+## Goal / Architecture / Tech stack
 
 ## Tasks
-1. [Task name] — [2-5 min] — [comando/test específico]
-2. [Task name] — [2-5 min] — [comando/test específico]
-3. ...
+- [ ] T1: <qué hacer, archivo exacto> — verify: `<comando>`
+- [ ] T2: <...> — verify: `<comando>`
 
-## Verification
-[Comandos para verificar al final]
+## Verificación final
+`cargo test` · `cargo clippy` · smoke del binario
 ```
 
-### Rules
+## Self-review (antes de ejecutar)
+- [ ] Cada `- [ ]` es atómica y tiene comando de verificación
+- [ ] Sin ambigüedades ni placeholders ("hacer algo con X")
+- [ ] El orden refleja dependencias reales
+- [ ] Cobertura del spec: cada requisito → al menos una tarea
 
-- **Tareas pequeñas**: 2-5 min máximo cada una
-- **SIN placeholders**: cada task tiene comando/test ejecutable
-- **Atomicidad**: cada task es independently verifiable
-- **Orden lógico**: dependencias explícitas
+## Ejecución
+Tras aprobar el plan → **REQUIRED SUB-SKILL:** `autonomous-execution` (loop execute→verify→commit), o
+`apohara ralph start <plan>` para correrlo AFK con el gate `stop`.
+Los ejecutores de APOHARA son el agente **`implementer`** (una tarea aislada) o **`ralph`** (el plan
+entero, AFK) — ver `subagent-dispatch`.
 
-### SELF-REVIEW Checklist
-
-Antes de invocar autonomous-execution:
-
-- [ ] Cada task tiene descripción clara de resultado
-- [ ] Cada task tiene comando de verificación
-- [ ] No hay ambigüedades ("hacer algo con X")
-- [ ] El orden de tasks refleja dependencias reales
-- [ ] El plan completo cabe en memoria sin confusion
-
-## INVOCACIÓN
-
-```
-@fixer Plan approved. Execute:
-
-[pegar plan completo]
-```
-
-## ERROR HANDLING
-
-Si una task falla:
-1. Documentar error
-2. Fix mínimo para continuar
-3. Si no es continuable, parar y reportar
-
-## OUTPUT
-
-Plan executado con:
-- Commits por cada task completada
-- Log de verification commands ejecutados
-- Reporte de errores si los hay
+## Output
+Plan en `docs/superpowers/plans/YYYY-MM-DD-<feature>.md`, listo para `apohara ralph start`.

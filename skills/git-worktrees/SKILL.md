@@ -3,99 +3,37 @@ name: git-worktrees
 description: Use when you need to work on multiple features simultaneously or isolate experimental/feature work from the current workspace.
 ---
 
-# GIT-WORKTREES SKILL
+# GIT-WORKTREES — Aislamiento para corridas RALPH / features
 
-## TRIGGER
-Cuando necesitas:
-- Trabajar en múltiples features simultáneamente
-- Aislar trabajo experimental
-- Preparar PRs desde branches separados
-- Mantener main/master limpio
+## Overview
+Aislar trabajo —sobre todo una corrida **RALPH AFK**— en un worktree, para que la ejecución no
+supervisada no toque el árbol principal. APOHARA usa **git worktree nativo** (no hay subcomando
+`apohara worktree`).
 
-## COMPORTAMIENTO
+## Cuándo
+- **Antes de un `apohara ralph start`** sobre una feature grande → aislás el AFK del main.
+- Varias features en paralelo / mantener main limpio / preparar PRs.
 
-### Create Worktree
-
+## Crear + baseline
 ```bash
-# Desde repo root
-git worktree add ../feature-xyz feature-branch
-# o desde branch existente
-git worktree add ../hotfix-123 main
+git worktree add ../apohara-feat-x -b feature/x   # branch nuevo, aislado
+cd ../apohara-feat-x
+cargo build && cargo test                          # baseline en estado limpio ANTES de ejecutar
 ```
+**Confirmá que el baseline pasa antes de soltar RALPH ahí** — si no, RALPH arranca sobre un árbol roto.
 
-### Setup New Worktree
+## Inventario + cleanup
+`git worktree list` para ver los activos. Al terminar → **REQUIRED SUB-SKILL:** `finishing-branch`
+(decide merge/PR/discard + `git worktree remove`).
 
-1. **Create** — `git worktree add [path] [branch]`
-2. **Checkout** — Entrar y verificar branch correcto
-3. **Dependencies** — Instalar dependencias fresh
-4. **Baseline** — Ejecutar tests en clean state
-5. **Verify** — Confirmar baseline pasa
-
-### Worktree Inventory
-
-Mantener tracking de todos los worktrees:
-
-```markdown
-# Worktrees
-
-| Path | Branch | Purpose | Status |
-|------|--------|---------|--------|
-| ./main | main | Integration | Active |
-| ./feature-auth | feature/auth | Auth rewrite | Active |
-| ./hotfix-login | hotfix/login-bug | Login fix | Active |
-
-Total: 3 worktrees
-```
-
-### Verification Commands
-
-```bash
-# Listar todos los worktrees
-git worktree list
-
-# Ver estado del worktree actual
-git status
-git branch -v
-
-# Verificar baseline
-npm test  # o equivalente
-```
-
-### Cleanup
-
-Cuando feature está completa:
-1. Merge o PR hecho
-2. Worktree removido: `git worktree remove [path]`
-3. Branch eliminado (si aplica): `git branch -d [branch]`
-4. Inventory actualizado
-
-### Provenance Tracking
-
-En cada commit hecho en worktree, mensaje incluye:
-
-```
-[worktree: feature-xyz]
-- Descripción del cambio
-- Referencia a spec si existe
-```
-
-## INTEGRATION
-
-- finishing-branch para cleanup
-- autonomous-execution para work dentro worktree
-
-## ERROR HANDLING
-
-| Situation | Action |
+## Errores
+| Situación | Acción |
 |-----------|--------|
-| Worktree path exists | Choose different path or remove old |
-| Branch doesn't exist | Create with `git worktree add -b` |
-| Unmerged changes | Force remove with `-f` flag (only if safe) |
-| Detached HEAD | Checkout branch before work |
+| El path ya existe | otro path, o remover el viejo |
+| El branch no existe | `git worktree add -b <branch> <path>` |
+| Cambios sin mergear | NO force-remover sin confirmar (irreversible → ver `ralph-mode`) |
+| HEAD desacoplado | checkout del branch antes de trabajar |
 
-## OUTPUT
-
-- Worktree creado y verificado
-- Baseline passes
-- Inventory actualizado
-- Instrucciones de cleanup al final
+## Reglas
+- Solo limpiar worktrees que **vos** creaste para esto (provenance).
+- **No** corras `git worktree remove` desde adentro del worktree — `cd` a la raíz del repo primero.

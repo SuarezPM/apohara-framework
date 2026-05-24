@@ -3,75 +3,35 @@ name: brainstorming
 description: Use when the user presents a vague idea, feature request, or problem without a clear solution — before any creative work (creating features, building components, adding functionality, modifying behavior).
 ---
 
-# BRAINSTORMING SKILL
+# BRAINSTORMING — Etapa 1 del pipeline APOHARA
 
-## TRIGGER
-Activar cuando el usuario presenta una idea vaga, feature request, o problema sin solución clara. Antes de cualquier trabajo creativo: crear features, construir componentes, añadir funcionalidad, modificar comportamiento.
+## Overview
+Primera etapa de la pipeline de APOHARA: **brainstorm → spec → plan → RALPH (AFK) → finish**.
+Convierte una idea vaga en una spec aprobada. **HARD-GATE: no implementar, planear ni scaffoldear hasta
+que el diseño esté aprobado** — aplica a TODO proyecto, por simple que parezca.
 
-## COMPORTAMIENTO
+## Por qué pesa MÁS en APOHARA que en un flujo normal
+El plan que sale de acá lo ejecuta **RALPH sin supervisión (AFK)**. Por la regla de reversibilidad de
+`ralph-mode`, RALPH **bloquea** toda decisión irreversible que aparezca a mitad de la corrida. Entonces el
+objetivo del brainstorming es **resolver acá las decisiones irreversibles/ambiguas** — cada una resuelta
+ahora es un blocker menos en la corrida AFK. Brainstorming flojo ⇒ RALPH lleno de blocks o, peor, una
+decisión irreversible mal tomada sin nadie mirando.
 
-HARD-GATE: No implementar hasta que el diseño sea aprobado.
+## Proceso
+1. **Explorar contexto** — codebase, constraints, git, lo que ya existe.
+2. **Preguntar** — una pregunta a la vez (máx ~5), multiple-choice cuando se pueda.
+3. **Proponer 2-3 enfoques** — con pros/cons/riesgo **y reversibilidad**: si una decisión es cara de deshacer, resolvela y fijala ACÁ.
+4. **Presentar el diseño por secciones**, aprobar cada una.
+5. **Escribir la spec** → `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`.
+6. **Self-review** — placeholders, contradicciones, ambigüedad, scope.
+7. **Review del usuario** sobre el archivo.
+8. **Solo tras approval → `writing-plans`** (REQUIRED SUB-SKILL). Nunca antes.
 
-1. **Explorar contexto** — Entender el codebase, usuarios, constraints
-2. **Hacer preguntas** — Una a la vez, máx 5 preguntas de clarificación
-3. **Proponer enfoques** — 2-3 opciones con trade-offs claros
-4. **Presentar diseño** — En secciones, obtener feedback
-5. **Escribir diseño doc** — Spec formal en markdown
-6. **Self-review** — Verificar que la spec es completa
-7. **User review** — El usuario approve la spec
-8. **Invocar writing-plans** — Solo después de approval
+## La spec (output)
+`Context · Decisiones (marcando las irreversibles, ya resueltas) · Approach · Alternativas · Notas
+técnicas · Criterios de éxito · Fuera de alcance (YAGNI)`.
 
-## VISUAL COMPANION
-
-Para UI/UX, crear mockups HTML interactivos para feedback visual.
-
-## PREGUNTAS DE CLARIFICACIÓN
-
-- ¿Quiénes son los usuarios finales?
-- ¿Qué problema resuelve esto exactamente?
-- ¿Hay constraints de performance, compatibilidad, o timeline?
-- ¿Qué existe actualmente que deba modificarse?
-- ¿Cómo medimos éxito?
-
-## TRADE-OFFS PROPUESTA
-
-Para cada opción incluir:
-- **Pros**: qué ganamos
-- **Cons**: qué comprometemos
-- **Riesgo**: qué podría fallar
-
-## OUTPUT: DESIGN DOC
-
-```markdown
-# [Feature Name] Design Spec
-
-## Context
-[Problem statement and background]
-
-## Users
-[Who benefits and how]
-
-## Proposed Approach
-[Chosen direction with rationale]
-
-## Alternatives Considered
-[Other options and why rejected]
-
-## Technical Notes
-[Architecture, data model, API if applicable]
-
-## Success Metrics
-[How we know it works]
-
-## Open Questions
-[Items pending decision]
-```
-
-## VERIFICATION CHECKLIST
-
-- [ ] Contexto explorado y documentado
-- [ ] Preguntas respondidas por usuario
-- [ ] 2-3 opciones propuestas con trade-offs
-- [ ] Diseño aprobado explícitamente
-- [ ] Design doc completo en markdown
-- [ ] writing-plans invocado solo después de approval
+## Red flags — STOP
+- "Es simple, no necesita diseño" → es donde las suposiciones cuestan más (y en AFK no hay quién corrija).
+- Empezar a codear/planear sin spec aprobada.
+- Dejar una decisión irreversible "para que RALPH decida" → RALPH la va a bloquear; resolvela acá.
