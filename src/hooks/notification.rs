@@ -1,29 +1,22 @@
-use std::sync::mpsc::Sender;
+use crate::hooks::input::NotificationInput;
+use crate::hooks::state;
+use std::process::Command;
 
-pub struct NotificationHook;
-
-#[derive(Debug, Clone)]
-pub struct Notification {
-    pub level: NotificationLevel,
-    pub message: String,
-    pub source: String,
-}
-
-#[derive(Debug, Clone)]
-pub enum NotificationLevel {
-    Info,
-    Warning,
-    Error,
-    Debug,
-}
-
-impl NotificationHook {
-    pub fn send(_notification: &Notification, _tx: &Sender<Notification>) -> Result<(), String> {
-        // TODO: Implement notification sending
-        Ok(())
+pub fn handle(input: &NotificationInput) -> Option<String> {
+    let sent = Command::new("notify-send")
+        .arg("APOHARA")
+        .arg(&input.message)
+        .status()
+        .is_ok();
+    if !sent {
+        let path = state::state_path().with_file_name("notifications.log");
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        use std::io::Write;
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+            let _ = writeln!(f, "{}", input.message);
+        }
     }
-}
-
-pub fn notification(notif: &Notification, tx: &Sender<Notification>) -> Result<(), String> {
-    NotificationHook::send(notif, tx)
+    None
 }

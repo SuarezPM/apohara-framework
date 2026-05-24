@@ -1,17 +1,44 @@
-use std::collections::HashMap;
+use crate::hooks::input::SessionStartInput;
+use crate::hooks::output::SessionStartOutput;
+use crate::hooks::state;
+use serde_json::json;
+use std::process::Command;
 
-pub struct SessionStartHook;
-
-impl SessionStartHook {
-    pub fn inject_context(context: &mut HashMap<String, String>) {
-        context.insert("framework".to_string(), "apohara".to_string());
-        context.insert("version".to_string(), "1.0.0".to_string());
-        context.insert("session_id".to_string(), format!("sess_{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+fn git(cwd: &str, args: &[&str]) -> Option<String> {
+    let out = Command::new("git").arg("-C").arg(cwd).args(args).output().ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if s.is_empty() {
+        None
+    } else {
+        Some(s)
     }
 }
 
-pub fn session_start(context: &mut HashMap<String, String>) {
-    SessionStartHook::inject_context(context);
+fn build_context(repo: &str, branch: &str) -> String {
+    format!("APOHARA: repo={repo} branch={branch}")
+}
+
+pub fn handle(input: &SessionStartInput) -> Option<String> {
+    let cwd = if input.cwd.is_empty() {
+        ".".to_string()
+    } else {
+        input.cwd.clone()
+    };
+    let repo = git(&cwd, &["rev-parse", "--show-toplevel"])
+        .and_then(|p| p.rsplit('/').next().map(String::from))
+        .unwrap_or_else(|| "unknown".to_string());
+    let branch =
+        git(&cwd, &["rev-parse", "--abbrev-ref", "HEAD"]).unwrap_or_else(|| "unknown".to_string());
+
+    let _ = state::update(|v| {
+        v["repo"] = json!(repo);
+        v["branch"] = json!(branch);
+    });
+
+    serde_json::to_string(&SessionStartOutput::context(build_context(&repo, &branch))).ok()
 }
 
 #[cfg(test)]
@@ -19,9 +46,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_inject_context() {
-        let mut context = HashMap::new();
-        SessionStartHook::inject_context(&mut context);
-        assert_eq!(context.get("framework"), Some(&"apohara".to_string()));
+    fn test_build_context() {
+        assert_eq!(build_context("myrepo", "main"), "APOHARA: repo=myrepo branch=main");
     }
 }
